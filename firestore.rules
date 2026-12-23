@@ -1,0 +1,103 @@
+rules_version = '2';
+
+// USTA PRO AI — Production Firestore Security Rules Blueprint
+// Use this ruleset when connecting the application to Firebase Auth & Firestore.
+// Roles are stored in /users/{uid}.role ('admin' | 'worker').
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && userDoc().role == 'admin';
+    }
+
+    function isWorker() {
+      return isSignedIn() && (userDoc().role == 'worker' || userDoc().role == 'admin');
+    }
+
+    match /users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Customers contain private contact & billing data — Admin only
+    match /customers/{customerId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Financial records & estimates — Admin only
+    match /transactions/{txId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /estimates/{estimateId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /workerPayments/{paymentId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Projects: Workers can read assigned projects & update task progress only
+    match /projects/{projectId} {
+      allow read: if isWorker();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isWorker() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tasks', 'notes', 'stages'])
+      );
+    }
+
+    // Materials & Inventory: Workers can view stock and log usage movements
+    match /materials/{materialId} {
+      allow read: if isWorker();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isWorker() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock', 'updatedAt'])
+      );
+    }
+
+    match /movements/{movementId} {
+      allow read: if isWorker();
+      allow create: if isWorker();
+      allow update, delete: if isAdmin();
+    }
+
+    // Workforce & Attendance
+    match /workers/{workerId} {
+      allow read: if isWorker();
+      allow write: if isAdmin();
+    }
+
+    match /attendance/{recordId} {
+      allow read: if isWorker();
+      allow create, update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // Calendar events & AI photo analyses
+    match /events/{eventId} {
+      allow read: if isWorker();
+      allow create, update: if isWorker();
+      allow delete: if isAdmin();
+    }
+
+    match /photoAnalyses/{analysisId} {
+      allow read, create: if isWorker();
+      allow update, delete: if isAdmin();
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

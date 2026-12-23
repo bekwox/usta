@@ -1,0 +1,6 @@
+{
+  "name": "USTA PRO AI",
+  "description": "Qurilishdagi barcha ishlaringiz — bitta platformada. Loyihalar, mijozlar, ombor, moliya, kalkulyatorlar, smeta va USTA AI yordamchisi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
