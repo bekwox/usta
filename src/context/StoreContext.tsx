@@ -254,7 +254,27 @@ function normalizeDatabase(
       ...fallback.settings,
       ...loadedSettings,
       theme: loadedSettings.theme === 'light' || loadedSettings.theme === 'dark' ? loadedSettings.theme : fallback.settings.theme,
-      language: loadedSettings.language === 'ru' ? 'ru' : 'uz',
+      language:
+        loadedSettings.language === 'ru' || loadedSettings.language === 'en' || loadedSettings.language === 'uz'
+          ? loadedSettings.language
+          : 'uz',
+      currency:
+        typeof loadedSettings.currency === 'string' &&
+        ['UZS', 'USD', 'EUR', 'GBP', 'RUB', 'KZT', 'TRY', 'AED'].includes(loadedSettings.currency)
+          ? loadedSettings.currency
+          : fallback.settings.currency,
+      countryCode:
+        typeof loadedSettings.countryCode === 'string' && loadedSettings.countryCode.length === 2
+          ? loadedSettings.countryCode
+          : fallback.settings.countryCode ?? 'UZ',
+      timezone:
+        typeof loadedSettings.timezone === 'string' && loadedSettings.timezone
+          ? loadedSettings.timezone
+          : fallback.settings.timezone ?? 'Asia/Tashkent',
+      measurementSystem:
+        loadedSettings.measurementSystem === 'imperial' || loadedSettings.measurementSystem === 'metric'
+          ? loadedSettings.measurementSystem
+          : fallback.settings.measurementSystem ?? 'metric',
       tagline:
         typeof loadedSettings.tagline === 'string' &&
         loadedSettings.tagline &&
@@ -300,7 +320,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const root = document.documentElement;
     if (db.settings.theme === 'dark') root.classList.add('dark');
     else root.classList.remove('dark');
-    root.lang = db.settings.language === 'ru' ? 'ru' : 'uz';
+    root.lang = db.settings.language === 'ru' ? 'ru' : db.settings.language === 'en' ? 'en' : 'uz';
   }, [db.settings.theme, db.settings.language]);
 
   const dismissToast = useCallback((id: string) => {
@@ -1167,7 +1187,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const demo = createDemoDatabase();
     setDb((prev) => ({
       ...demo,
-      settings: { ...demo.settings, theme: prev.settings.theme },
+      settings: {
+        ...demo.settings,
+        theme: prev.settings.theme,
+        language: prev.settings.language ?? demo.settings.language,
+      },
     }));
     setSelectedProjectId(null);
     notify('Demo ma’lumotlari qayta tiklandi', 'info');

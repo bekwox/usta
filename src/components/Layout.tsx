@@ -169,8 +169,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
     if (overdue > 0) {
       list.push({
         id: 'hdr_overdue',
-        title: lang === 'ru' ? `${overdue} просроченных задач` : `${overdue} ta muddati o‘tgan vazifa`,
-        detail: lang === 'ru' ? 'Проверьте календарь работ.' : 'Ish kalendarida kechikkan eslatmalar bor.',
+        title:
+          lang === 'ru'
+            ? `${overdue} просроченных задач`
+            : lang === 'en'
+              ? `${overdue} overdue tasks`
+              : `${overdue} ta muddati o‘tgan vazifa`,
+        detail:
+          lang === 'ru'
+            ? 'Проверьте календарь работ.'
+            : lang === 'en'
+              ? 'Check your schedule calendar.'
+              : 'Ish kalendarida kechikkan eslatmalar bor.',
         tone: 'danger',
         section: 'calendar',
       });
@@ -178,8 +188,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
     if (lowStockCount > 0) {
       list.push({
         id: 'hdr_lowstock',
-        title: lang === 'ru' ? `${lowStockCount} материалов заканчивается` : `${lowStockCount} ta material kam qoldi`,
-        detail: lang === 'ru' ? 'Ниже минимального остатка на складе.' : 'Omborda minimum miqdordan past.',
+        title:
+          lang === 'ru'
+            ? `${lowStockCount} материалов заканчивается`
+            : lang === 'en'
+              ? `${lowStockCount} low-stock items`
+              : `${lowStockCount} ta material kam qoldi`,
+        detail:
+          lang === 'ru'
+            ? 'Ниже минимального остатка на складе.'
+            : lang === 'en'
+              ? 'Below minimum warehouse threshold.'
+              : 'Omborda minimum miqdordan past.',
         tone: 'warning',
         section: 'inventory',
       });
@@ -191,8 +211,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
       if (pendingShop > 0) {
         list.push({
           id: 'hdr_shop',
-          title: lang === 'ru' ? `${pendingShop} заявок на закупку` : `${pendingShop} ta xarid so‘rovi`,
-          detail: lang === 'ru' ? 'Ожидает подтверждения администратора.' : 'Ishchilardan tasdiqlash kutilmoqda.',
+          title:
+            lang === 'ru'
+              ? `${pendingShop} заявок на закупку`
+              : lang === 'en'
+                ? `${pendingShop} purchase requests`
+                : `${pendingShop} ta xarid so‘rovi`,
+          detail:
+            lang === 'ru'
+              ? 'Ожидает подтверждения администратора.'
+              : lang === 'en'
+                ? 'Awaiting administrator approval.'
+                : 'Ishchilardan tasdiqlash kutilmoqda.',
           tone: 'info',
           section: 'marketplace',
         });
@@ -201,8 +231,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
       if (outdated > 0) {
         list.push({
           id: 'hdr_outdated',
-          title: lang === 'ru' ? `${outdated} устаревших цен` : `${outdated} ta bozor narxi eskirgan`,
-          detail: lang === 'ru' ? 'Обновите цены старше 30 дней.' : '30 kundan oshgan narxlarni yangilang.',
+          title:
+            lang === 'ru'
+              ? `${outdated} устаревших цен`
+              : lang === 'en'
+                ? `${outdated} outdated prices`
+                : `${outdated} ta bozor narxi eskirgan`,
+          detail:
+            lang === 'ru'
+              ? 'Обновите цены старше 30 дней.'
+              : lang === 'en'
+                ? 'Update prices older than 30 days.'
+                : '30 kundan oshgan narxlarni yangilang.',
           tone: 'warning',
           section: 'marketplace',
         });
@@ -212,8 +252,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
     if (newReports > 0) {
       list.push({
         id: 'hdr_reports',
-        title: lang === 'ru' ? `${newReports} новых ежедневных отчётов` : `${newReports} ta yangi kunlik hisobot`,
-        detail: lang === 'ru' ? 'Откройте раздел проектов для проверки.' : 'Loyihalar bo‘limida tekshiring.',
+        title:
+          lang === 'ru'
+            ? `${newReports} новых ежедневных отчётов`
+            : lang === 'en'
+              ? `${newReports} new daily reports`
+              : `${newReports} ta yangi kunlik hisobot`,
+        detail:
+          lang === 'ru'
+            ? 'Откройте раздел проектов для проверки.'
+            : lang === 'en'
+              ? 'Open Projects to review site reports.'
+              : 'Loyihalar bo‘limida tekshiring.',
         tone: 'info',
         section: 'projects',
       });
@@ -356,7 +406,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
   };
 
   const toggleLanguage = () => {
-    updateSettings({ language: lang === 'uz' ? 'ru' : 'uz' });
+    const next = lang === 'uz' ? 'en' : lang === 'en' ? 'ru' : 'uz';
+    updateSettings({ language: next });
   };
 
   const renderRoleSwitcher = (compact = false) => {
@@ -720,9 +771,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
               onClick={toggleLanguage}
               className="px-2.5 py-2 rounded-xl border border-slate-200 dark:border-[#1E2C47] text-xs font-mono font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#131F35] transition-colors whitespace-nowrap shrink-0"
               aria-label={t.languageLabel}
-              title={t.languageLabel}
+              title={`${t.languageLabel}: UZ / EN / RU`}
             >
-              {lang === 'uz' ? 'UZ' : 'RU'}
+              {lang.toUpperCase()}
             </button>
 
             <PWAInstallButton compact />

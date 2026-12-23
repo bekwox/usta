@@ -36,6 +36,9 @@ export function createDemoDatabase(): AppDatabase {
       defaultWastePercent: 10,
       telegramAlertsEnabled: false,
       language: 'uz',
+      countryCode: 'UZ',
+      timezone: 'Asia/Tashkent',
+      measurementSystem: 'metric',
     },
     security: {
       adminPinHash: '',

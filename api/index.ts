@@ -313,4 +313,40 @@ app.post('/api/telegram/notify', async (req, res) => {
   }
 });
 
+app.use('/api', (_req, res) => {
+  res.status(404).json({
+    error: 'NOT_FOUND',
+    message: 'API yo‘nalishi topilmadi.',
+  });
+});
+
+app.use(
+  (
+    err: { status?: number; type?: string; message?: string },
+    _req: express.Request,
+    res: express.Response,
+    _next: express.NextFunction
+  ) => {
+    if (err?.type === 'entity.too.large' || err?.status === 413) {
+      res.status(413).json({
+        error: 'PAYLOAD_TOO_LARGE',
+        message: 'Yuborilgan fayl yoki so‘rov hajmi juda katta (maksimum 4.5 MB).',
+      });
+      return;
+    }
+    if (err?.type === 'entity.parse.failed' || err?.status === 400) {
+      res.status(400).json({
+        error: 'INVALID_JSON',
+        message: 'So‘rov JSON formati noto‘g‘ri.',
+      });
+      return;
+    }
+    console.error('[USTA API] Unexpected error:', err?.message || err);
+    res.status(500).json({
+      error: 'INTERNAL_SERVER_ERROR',
+      message: 'Serverda kutilmagan xatolik yuz berdi.',
+    });
+  }
+);
+
 export default app;

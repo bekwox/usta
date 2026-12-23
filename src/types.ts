@@ -277,13 +277,16 @@ export interface UserSettings {
   companyPhone: string;
   companyTin: string;
   tagline: string;
-  currency: 'UZS';
+  currency: import('./models/ecosystem').CurrencyCode;
   lengthUnit: 'm' | 'sm';
   theme: 'dark' | 'light';
   dateFormat: 'DD.MM.YYYY' | 'DD MMM YYYY' | 'YYYY-MM-DD';
   defaultWastePercent: number;
   telegramAlertsEnabled?: boolean;
-  language?: 'uz' | 'ru';
+  language?: import('./models/ecosystem').SupportedLanguage;
+  countryCode?: string;
+  timezone?: string;
+  measurementSystem?: import('./models/ecosystem').MeasurementSystem;
 }
 
 export interface SyncQueueItem {

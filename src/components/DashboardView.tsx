@@ -39,6 +39,7 @@ import {
 } from '../utils/format';
 import { isPriceOutdated } from '../utils/smartEstimatorEngine';
 import { UI_COPY, getLang } from '../utils/i18n';
+import { formatCurrencyAmount } from '../utils/localization';
 import { BrandLogo } from './ui/BrandLogo';
 
 function statusTextClass(status: ProjectStatus): string {
@@ -67,6 +68,9 @@ export function DashboardView() {
   const isAdmin = currentRole === 'admin';
   const lang = getLang(db.settings.language);
   const t = UI_COPY[lang];
+  const currency = db.settings.currency || 'UZS';
+  const fmtMoney = (val: number, compact = false) =>
+    formatCurrencyAmount(val, currency, lang, compact);
   const [chartType, setChartType] = useState<'bar' | 'area'>('area');
   const today = todayISO();
 
@@ -523,10 +527,10 @@ export function DashboardView() {
               {t.totalRevenue}
             </p>
             <p className="mt-2 text-xl sm:text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-white">
-              {formatUZS(stats.totalIncome)}
+              {fmtMoney(stats.totalIncome)}
             </p>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-              {t.outstandingDebt}: <span className="text-cyan-600 dark:text-cyan-400 font-medium">{formatUZS(stats.remainingDebt, true)}</span>
+              {t.outstandingDebt}: <span className="text-cyan-600 dark:text-cyan-400 font-medium">{fmtMoney(stats.remainingDebt, true)}</span>
             </p>
           </button>
 
@@ -539,7 +543,7 @@ export function DashboardView() {
               {t.totalExpenses}
             </p>
             <p className="mt-2 text-xl sm:text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-white">
-              {formatUZS(stats.totalExpense)}
+              {fmtMoney(stats.totalExpense)}
             </p>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               {t.expensesSub}
@@ -562,7 +566,7 @@ export function DashboardView() {
                   : 'text-red-600 dark:text-red-400'
               }`}
             >
-              {formatUZS(stats.estimatedProfit)}
+              {fmtMoney(stats.estimatedProfit)}
             </p>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
               {stats.totalIncome > 0
@@ -1003,7 +1007,7 @@ export function DashboardView() {
 
           {recentProjects.length === 0 ? (
             <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
-              Hali loyihalar yaratilmagan.
+              {t.noProjectsYet}
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -1039,7 +1043,7 @@ export function DashboardView() {
                         </td>
                         {isAdmin && (
                           <td className="py-3 px-4 text-slate-600 dark:text-slate-300 hidden sm:table-cell whitespace-nowrap">
-                            {customer?.fullName ?? 'Biriktirilmagan'}
+                            {customer?.fullName ?? t.unassignedLabel}
                           </td>
                         )}
                         <td className={`py-3 px-4 font-medium whitespace-nowrap ${statusTextClass(proj.status)}`}>
@@ -1050,7 +1054,7 @@ export function DashboardView() {
                         </td>
                         {isAdmin && (
                           <td className="py-3 px-5 text-right font-mono tabular-nums text-slate-900 dark:text-slate-100 whitespace-nowrap">
-                            {formatUZS(proj.contractAmount)}
+                            {fmtMoney(proj.contractAmount)}
                           </td>
                         )}
                       </tr>
@@ -1099,7 +1103,7 @@ export function DashboardView() {
                       {m.stock} {m.unit}
                     </p>
                     <p className="text-[11px] text-amber-600/80 dark:text-amber-400/80">
-                      Kam qoldi
+                      {t.lowStockTag}
                     </p>
                   </div>
                 </li>

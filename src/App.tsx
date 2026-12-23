@@ -40,12 +40,14 @@ function LockScreen() {
     setError('');
     try {
       const hashed = await hashPasscode(pin.trim());
-      if (hashed === db.security.adminPinHash) {
+      const effectiveAdminHash = db.security.adminPinHash?.trim() || (await hashPasscode('1234'));
+      const effectiveWorkerHash = db.security.workerPinHash?.trim() || (await hashPasscode('0000'));
+      if (hashed === effectiveAdminHash) {
         unlockWithRole('admin');
         notify('Administrator sifatida kirildi');
         return;
       }
-      if (hashed === db.security.workerPinHash) {
+      if (hashed === effectiveWorkerHash) {
         unlockWithRole('worker');
         notify('Ishchi (Worker) rejimida kirildi', 'info');
         return;

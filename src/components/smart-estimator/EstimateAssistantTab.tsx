@@ -106,7 +106,7 @@ export function EstimateAssistantTab({
           messages: nextHistory.map((m) => ({ role: m.role, content: m.content })),
         }),
       });
-      const data = await res.json();
+      const data = (await res.json().catch(() => ({}))) as { message?: string; reply?: string };
       if (!res.ok) {
         setMessages((prev) => [
           ...prev,

@@ -16,9 +16,20 @@ import { useStore } from '../context/StoreContext';
 import type { AppDatabase, UserSettings } from '../types';
 import { compressImageFile, firebaseReadinessStatus } from '../services/firebaseAdapter';
 import { hashPasscode } from '../utils/security';
+import {
+  COMMON_TIMEZONES,
+  COUNTRY_PROFILES,
+  CURRENCY_CATALOG,
+  SUPPORTED_LOCALES,
+} from '../utils/localization';
+import { ALL_ECOSYSTEM_ROLES } from '../utils/permissions';
+import { ECOSYSTEM_ROLE_LABELS, UI_COPY, getLang } from '../utils/i18n';
+import type { CurrencyCode, MeasurementSystem, SupportedLanguage } from '../models/ecosystem';
 import { SafeImage } from './ui/SafeImage';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { PWAInstallButton } from './ui/PWAInstallButton';
+import { IntegrationStatusBanner } from './ui/IntegrationStatusBanner';
+import { PageHeader } from './ui/PageHeader';
 
 export function SettingsView() {
   const {
@@ -44,19 +55,36 @@ export function SettingsView() {
   const [adminPinInput, setAdminPinInput] = useState('');
   const [workerPinInput, setWorkerPinInput] = useState('');
 
-  // Telegram server-side integration state (no token exposed to frontend)
+  // Live server-side integration checks (no secrets exposed to frontend)
   const [tgStatus, setTgStatus] = useState<{ configured: boolean; message?: string } | null>(null);
+  const [aiStatus, setAiStatus] = useState<{ configured: boolean; visionSupported: boolean } | null>(null);
   const [tgTesting, setTgTesting] = useState(false);
+
+  const lang = getLang(db.settings.language);
+  const t = UI_COPY[lang];
 
   useEffect(() => {
     let active = true;
     fetch('/api/telegram/status')
-      .then((r) => r.json())
-      .then((data) => {
-        if (active) setTgStatus({ configured: Boolean(data.configured), message: data.message });
+      .then((r) => (r.ok ? r.json() : { configured: false }))
+      .then((data: { configured?: boolean; message?: string }) => {
+        if (active) setTgStatus({ configured: Boolean(data?.configured), message: data?.message });
       })
       .catch(() => {
         if (active) setTgStatus({ configured: false });
+      });
+    fetch('/api/ai/status')
+      .then((r) => (r.ok ? r.json() : { configured: false, visionSupported: false }))
+      .then((data: { configured?: boolean; visionSupported?: boolean }) => {
+        if (active) {
+          setAiStatus({
+            configured: Boolean(data?.configured),
+            visionSupported: Boolean(data?.visionSupported),
+          });
+        }
+      })
+      .catch(() => {
+        if (active) setAiStatus({ configured: false, visionSupported: false });
       });
     return () => {
       active = false;
@@ -96,14 +124,20 @@ export function SettingsView() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          text: `USTA PRO AI test xabari — ${db.settings.companyName} (${new Date().toLocaleString('uz-UZ')})`,
+          title: `USTA PRO AI — Test xabari`,
+          message: `Kompaniya: ${db.settings.companyName}\nVaqt: ${new Date().toLocaleString('uz-UZ')}`,
         }),
       });
-      const data = await res.json();
-      if (res.ok && data.ok) {
+      const data = (await res.json().catch(() => ({}))) as {
+        sent?: boolean;
+        ok?: boolean;
+        message?: string;
+        error?: string;
+      };
+      if (res.ok && (data.sent || data.ok)) {
         notify('Telegram ga test xabari yuborildi');
       } else {
-        notify(data.error || 'Telegram sozlanmagan', 'warning');
+        notify(data.message || data.error || 'Telegram sozlanmagan', 'warning');
       }
     } catch {
       notify('Server bilan aloqa o‘rnatilmadi', 'error');
@@ -160,14 +194,11 @@ export function SettingsView() {
 
   return (
     <div className="space-y-6 max-w-4xl">
-      <div>
-        <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
-          Sozlamalar va ma’lumotlar
-        </h2>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          Profil, biznes rekvizitlari, ko‘rinish va zaxira nusxa boshqaruvi.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow={t.ecosystemEdition}
+        title="Sozlamalar va global hudud"
+        subtitle="Profil, biznes rekvizitlari, til, valyuta, o‘lchov tizimi, xavfsizlik va integratsiyalar holati."
+      />
 
       <form onSubmit={handleSave} className="space-y-6">
         {/* Profile */}
@@ -298,34 +329,107 @@ export function SettingsView() {
           </div>
         </section>
 
-        {/* Localization & Appearance */}
+        {/* Global Localization & Appearance */}
         <section className="p-6 rounded-xl border border-slate-200 dark:border-[#1E2C47] bg-white dark:bg-[#0F172A] space-y-4">
-          <h3 className="text-base font-semibold text-slate-900 dark:text-white">
-            Valyuta, birliklar va ko‘rinish
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div>
+            <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+              Global lokalizatsiya, birliklar va ko‘rinish
+            </h3>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              Til, mamlakat, vaqt mintaqasi va o‘lchov tizimi. Eslatma: valyuta tanlovi faqat raqamlarni ko‘rsatish formatini o‘zgartiradi (soxta valyuta kurslari ishlatilmaydi).
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                Valyuta
+                {t.languageLabel} (UZ / EN / RU)
               </label>
-              <input
-                type="text"
-                readOnly
-                value="O‘zbek so‘mi (UZS)"
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-[#1E2C47] bg-slate-100 dark:bg-[#0B1221] text-sm text-slate-600 dark:text-slate-400"
-              />
+              <select
+                value={form.language || 'uz'}
+                onChange={(e) => {
+                  const language = e.target.value as SupportedLanguage;
+                  setForm((s) => ({ ...s, language }));
+                  updateSettings({ language });
+                }}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#1E2C47] bg-white dark:bg-[#131E33] text-sm"
+              >
+                {SUPPORTED_LOCALES.map((loc) => (
+                  <option key={loc.code} value={loc.code}>
+                    {loc.nativeLabel} ({loc.shortCode})
+                  </option>
+                ))}
+              </select>
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                Uzunlik birligi
+                Mamlakat / Hudud (ISO)
               </label>
               <select
-                value={form.lengthUnit}
-                onChange={(e) => setForm((s) => ({ ...s, lengthUnit: e.target.value as 'm' | 'sm' }))}
+                value={form.countryCode || 'UZ'}
+                onChange={(e) => {
+                  const code = e.target.value;
+                  const profile = COUNTRY_PROFILES.find((c) => c.code === code);
+                  setForm((s) => ({
+                    ...s,
+                    countryCode: code,
+                    timezone: profile?.defaultTimezone ?? s.timezone,
+                    measurementSystem: profile?.defaultMeasurement ?? s.measurementSystem,
+                  }));
+                }}
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#1E2C47] bg-white dark:bg-[#131E33] text-sm"
               >
-                <option value="m">Metr (m)</option>
-                <option value="sm">Santimetr (sm)</option>
+                {COUNTRY_PROFILES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.name[lang]} ({c.code})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                Valyuta formati (ISO 4217)
+              </label>
+              <select
+                value={form.currency || 'UZS'}
+                onChange={(e) => setForm((s) => ({ ...s, currency: e.target.value as CurrencyCode }))}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#1E2C47] bg-white dark:bg-[#131E33] text-sm font-mono"
+              >
+                {Object.values(CURRENCY_CATALOG).map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                O‘lchov tizimi
+              </label>
+              <select
+                value={form.measurementSystem || 'metric'}
+                onChange={(e) =>
+                  setForm((s) => ({ ...s, measurementSystem: e.target.value as MeasurementSystem }))
+                }
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#1E2C47] bg-white dark:bg-[#131E33] text-sm"
+              >
+                <option value="metric">Metrik (m, m², m³, kg, L)</option>
+                <option value="imperial">Imperial (ft, ft², yd³, lb, gal)</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                Vaqt mintaqasi (IANA)
+              </label>
+              <select
+                value={form.timezone || 'Asia/Tashkent'}
+                onChange={(e) => setForm((s) => ({ ...s, timezone: e.target.value }))}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#1E2C47] bg-white dark:bg-[#131E33] text-sm font-mono"
+              >
+                {COMMON_TIMEZONES.map((tz) => (
+                  <option key={tz} value={tz}>
+                    {tz}
+                  </option>
+                ))}
               </select>
             </div>
             <div>
@@ -340,6 +444,19 @@ export function SettingsView() {
                 <option value="DD.MM.YYYY">21.12.2026</option>
                 <option value="DD MMM YYYY">21 Dek 2026</option>
                 <option value="YYYY-MM-DD">2026-12-21</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
+                Uzunlik birligi (kalkulyatorlar)
+              </label>
+              <select
+                value={form.lengthUnit}
+                onChange={(e) => setForm((s) => ({ ...s, lengthUnit: e.target.value as 'm' | 'sm' }))}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#1E2C47] bg-white dark:bg-[#131E33] text-sm"
+              >
+                <option value="m">Metr (m)</option>
+                <option value="sm">Santimetr (sm)</option>
               </select>
             </div>
             <div>
@@ -361,34 +478,17 @@ export function SettingsView() {
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-                Interfeys tili / Язык
+                Kalkulyatorlarda standart zaxira (%)
               </label>
-              <select
-                value={form.language === 'ru' ? 'ru' : 'uz'}
-                onChange={(e) => {
-                  const language = e.target.value as 'uz' | 'ru';
-                  setForm((s) => ({ ...s, language }));
-                  updateSettings({ language });
-                }}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#1E2C47] bg-white dark:bg-[#131E33] text-sm"
-              >
-                <option value="uz">O‘zbekcha (asosiy)</option>
-                <option value="ru">Русский</option>
-              </select>
+              <input
+                type="number"
+                min="0"
+                max="35"
+                value={form.defaultWastePercent}
+                onChange={(e) => setForm((s) => ({ ...s, defaultWastePercent: Number(e.target.value) || 0 }))}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#1E2C47] bg-white dark:bg-[#131E33] text-sm font-mono tabular-nums"
+              />
             </div>
-          </div>
-          <div className="max-w-xs">
-            <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
-              Kalkulyatorlarda standart zaxira (%)
-            </label>
-            <input
-              type="number"
-              min="0"
-              max="35"
-              value={form.defaultWastePercent}
-              onChange={(e) => setForm((s) => ({ ...s, defaultWastePercent: Number(e.target.value) || 0 }))}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#1E2C47] bg-white dark:bg-[#131E33] text-sm font-mono tabular-nums"
-            />
           </div>
 
           <div className="pt-2 flex justify-end">
@@ -486,6 +586,53 @@ export function SettingsView() {
         <p className="text-[11px] text-slate-500 dark:text-slate-400">
           Eslatma: Lokal PIN qulf bitta qurilmadagi UX himoyasi uchun mo‘ljallangan. Ko‘p foydalanuvchili bulut xavfsizligi uchun Firebase Auth va <span className="font-mono">firestore.rules</span> tayyorlab qo‘yilgan.
         </p>
+      </section>
+
+      {/* Honest Platform Integrations & Architecture Status */}
+      <section className="p-6 rounded-xl border border-slate-200 dark:border-[#1E2C47] bg-white dark:bg-[#0F172A] space-y-4">
+        <div>
+          <h3 className="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+            <Shield className="w-4 h-4 text-[#D4A843]" />
+            Integratsiyalar va ekotizim holati
+          </h3>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            Ulanmagan xizmatlar soxta muvaffaqiyat ko‘rsatmaydi — haqiqiy server va saqlash holati quyida aks etadi.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <IntegrationStatusBanner
+            title="Ma’lumotlar bazasi (Firestore)"
+            description="Firebase ulanishi rad etilgan / sozlanmagan. Hozirda barcha yozuvlar xavfsiz localStorage qatlamida saqlanadi."
+            state={firebaseReadinessStatus.mode === 'firebase' ? 'connected' : 'local_fallback'}
+            stateLabel={
+              firebaseReadinessStatus.mode === 'firebase'
+                ? t.integrationConnected
+                : t.integrationLocalFallback
+            }
+          />
+          <IntegrationStatusBanner
+            title="Gemini AI server API"
+            description="USTA AI va Foto tahlil Vision endpointlari server-side proxy orqali ishlaydi (kalit frontendga chiqmaydi)."
+            state={aiStatus?.configured ? 'connected' : 'not_configured'}
+            stateLabel={aiStatus?.configured ? t.integrationConnected : t.integrationNotConfigured}
+            hint={aiStatus?.configured ? '/api/ai/chat · /api/ai/analyze-photo' : 'ENV: GEMINI_API_KEY'}
+          />
+          <IntegrationStatusBanner
+            title="Telegram bildirishnomalari"
+            description="Server-side Telegram Bot integratsiyasi (faqat backend muhit o‘zgaruvchilari bilan)."
+            state={tgStatus?.configured ? 'connected' : 'not_configured'}
+            stateLabel={tgStatus?.configured ? t.integrationConnected : t.integrationNotConfigured}
+            hint="ENV: TELEGRAM_BOT_TOKEN · TELEGRAM_CHAT_ID"
+          />
+          <IntegrationStatusBanner
+            title="Ko‘p foydalanuvchili Auth & RBAC"
+            description={`${ALL_ECOSYSTEM_ROLES.length} ta rol va tashkilot izolyatsiyasi sxemasi tayyorlandi. Bulutli autentifikatsiya 2-bosqichda ulanadi.`}
+            state="planned"
+            stateLabel={t.integrationPlanned}
+            hint={ECOSYSTEM_ROLE_LABELS[lang].org_owner}
+          />
+        </div>
       </section>
 
       {/* Telegram Integration (Server-Side Only) */}
